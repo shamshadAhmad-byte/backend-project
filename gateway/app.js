@@ -23,6 +23,10 @@ const apilimiter=limiter({
 })
 
 app.use(apilimiter);
+app.use((req,res,next)=>{
+    console.log(`Request received at ${new Date().toISOString()} for ${req.url} by process ID: ${process.pid}`);
+    next();
+})
 app.use('/user', expressProxy('http://localhost:3001'))
 app.use('/captain', expressProxy('http://localhost:3002'))
 app.use('/ride', expressProxy('http://localhost:3003'))
