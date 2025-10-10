@@ -33,7 +33,7 @@ module.exports.register = async (req, res) => {
 }
 
 module.exports.login = async (req, res) => {
-    try {
+    try{
         const { email, password } = req.body;
         const captain = await captainModel
             .findOne({ email })
@@ -58,7 +58,7 @@ module.exports.login = async (req, res) => {
 
         res.send({ token, captain });
 
-    } catch (error) {
+    }catch (error) {
 
         res.status(500).json({ message: error.message });
     }
