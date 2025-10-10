@@ -6,7 +6,7 @@ const process=require("process");
 const limiter=require("express-rate-limit");
 const mongo=require("express-mongo-sanitize");
 const helmet=require("helmet");
-const xss=require("xss-clean");
+const {filterXSS}=require("xss");
 const hpp =require("hpp");
 const cors=require("cors");
 if(cluster.isPrimary){
@@ -27,17 +27,35 @@ const apilimiter=limiter({
     max: 100,
     message: "Too many requests from this IP, please try again after 15 minutes"
 })
-app.use(cors());
-// prevent http param pollution
-app.use(hpp());
-// remove malicious mongo operators
-app.use(mongo());
-// between 15 minutes, each IP can be making 100 requests
-app.use(apilimiter);
+
 // secure app by setting various HTTP headers
 app.use(helmet());
+// enable CORS
+app.use(cors());
+// between 15 minutes, each IP can be making 100 requests
+app.use(apilimiter);
+// remove malicious mongo operators
+app.use(mongo());
 // prevent xss attacks and malicius code HTML and javascript code
-app.use(xss());
+app.use((req,res,next)=>{
+    if(req.body){
+        for(const key in req.body){
+           if(typeof req.body[key] === "string") req.body[key]=filterXSS(req.body[key])
+        }
+    }
+    if(req.query){
+        for(const key in req.query){
+           if(typeof req.query[key] === "string") req.query[key]=filterXSS(req.query[key])
+        }
+    }
+    next();
+});
+// prevent http param pollution
+app.use(hpp());
+
+
+
+
 
 app.use((req,res,next)=>{
     console.log(`Request received at ${new Date().toISOString()} for ${req.url} by process ID: ${process.pid}`);
